@@ -8,6 +8,7 @@ const rateLimit = require("express-rate-limit");
 // Load environment variables
 dotenv.config();
 
+// Import application routes
 const authRoutes = require("./routes/auth");
 const productRoutes = require("./routes/products");
 const cartRoutes = require("./routes/cart");
@@ -15,11 +16,14 @@ const orderRoutes = require("./routes/orders");
 
 const app = express();
 
-// Configure CORS. The frontend's vite.config.js runs the dev server on
-// port 3000 (not Vite's own default of 5173), and `vite preview` defaults
-// to 4173, so all three are allowed here alongside the true Vite default
-// in case that config ever changes. CORS_ORIGIN in .env can add/override
-// origins for a production deployment without touching this file.
+// ==========================================
+// SECURITY MIDDLEWARE
+// ==========================================
+
+// Security headers
+app.use(helmet());
+
+// Configure CORS
 const defaultDevOrigins = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
@@ -28,72 +32,54 @@ const defaultDevOrigins = [
   "http://localhost:4173",
   "http://127.0.0.1:4173",
 ];
+
 const configuredOrigins = (process.env.CORS_ORIGIN || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+
 const allowedOrigins =
-  configuredOrigins.length > 0 ? configuredOrigins : defaultDevOrigins;
+  configuredOrigins.length > 0
+    ? configuredOrigins
+    : defaultDevOrigins;
 
 app.use(
   cors({
     origin: allowedOrigins,
     credentials: true,
-  }),
+  })
 );
 
-// Security headers
-app.use(helmet());
+// ==========================================
+// REQUEST PARSING
+// ==========================================
 
 // JSON request size restriction
 app.use(
   express.json({
     limit: "1mb",
-  }),
+  })
 );
 
 app.use(express.urlencoded({ extended: true }));
 
-// Health check endpoint
-app.get("/", (req, res) => {
-  res.json({ status: "success", message: "E-commerce API is running" });
-});
+// ==========================================
+// RATE LIMITING
+// ==========================================
 
-// Mount routes
-app.use("/api/auth", authRoutes);
-app.use("/api/products", productRoutes);
-app.use("/api/cart", cartRoutes);
-app.use("/api/orders", orderRoutes);
-
-// 404 Route Not Found handler
-app.use((req, res, next) => {
-  res.status(404).json({ message: `Not Found - ${req.originalUrl}` });
-});
-
-// Global Error Handler Middleware
-app.use((err, req, res, next) => {
-  const statusCode =
-    res.statusCode !== 200 ? res.statusCode : err.statusCode || 500;
-  console.error("Error occurred:", err.message);
-
-  res.status(statusCode).json({
-    message: err.message || "Internal Server Error",
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
-  });
-});
-
-// Rate limiting
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-
   limit: 100,
-
   standardHeaders: true,
-
   legacyHeaders: false,
 });
 
+// Apply rate limiting before API routes
 app.use("/api", apiLimiter);
+
+// ==========================================
+// HEALTH CHECK ENDPOINTS
+// ==========================================
 
 // Liveness endpoint
 app.get("/healthz", (req, res) => {
@@ -109,27 +95,80 @@ app.get("/readyz", (req, res) => {
   if (!databaseConnected) {
     return res.status(503).json({
       status: "not ready",
-
       database: "disconnected",
     });
   }
 
   res.status(200).json({
     status: "ready",
-
     database: "connected",
   });
 });
+
+// ==========================================
+// ROOT ENDPOINT
+// ==========================================
+
+app.get("/", (req, res) => {
+  res.json({
+    status: "success",
+    message: "E-commerce API is running",
+  });
+});
+
+// ==========================================
+// API ENDPOINTS
+// ==========================================
 
 // Example API endpoint
 app.get("/api/v1/status", (req, res) => {
   res.json({
     message: "Backend is running",
-
     status: "success",
   });
 });
 
+// Mount application routes
+app.use("/api/auth", authRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/cart", cartRoutes);
+app.use("/api/orders", orderRoutes);
+
+// ==========================================
+// 404 ROUTE NOT FOUND HANDLER
+// ==========================================
+
+// This MUST come after all application routes
+app.use((req, res) => {
+  res.status(404).json({
+    message: `Not Found - ${req.originalUrl}`,
+  });
+});
+
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+
+// This MUST be the last middleware
+app.use((err, req, res, next) => {
+  console.error("Error occurred:", err.message);
+
+  const statusCode =
+    err.statusCode || err.status || 500;
+
+  res.status(statusCode).json({
+    message:
+      statusCode >= 500
+        ? "Internal Server Error"
+        : err.message,
+    stack:
+      process.env.NODE_ENV === "production"
+        ? null
+        : err.stack,
+  });
+});
+
+// already tackle in server.js file:
 // MongoDB Connection and Server Start
 // const PORT = process.env.PORT || 5000;
 // const MONGODB_URI = process.env.MONGODB_URI;
