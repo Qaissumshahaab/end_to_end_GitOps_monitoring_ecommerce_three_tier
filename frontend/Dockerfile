@@ -1,5 +1,4 @@
 # Build Application
-
 FROM node:22-alpine AS builder
 
 WORKDIR /app
@@ -13,21 +12,27 @@ COPY . .
 RUN npm run build
 
 
-# give /dist from build stage to nginx so that it can serve the static files
-
+# Nginx production image
 FROM nginxinc/nginx-unprivileged:1.28-alpine
+
+# Temporarily use root to update OS packages
+USER root
+
+# Update Alpine packages to patched versions
+RUN apk update && apk upgrade --no-cache
 
 # Remove default nginx configuration
 RUN rm /etc/nginx/conf.d/default.conf
 
-# Copying my nginx configuration
+# Copy custom nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copying React production build
+# Copy React production build
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 8080
 
+# Run Nginx as non-root
 USER 101:101
 
 CMD ["nginx", "-g", "daemon off;"]
