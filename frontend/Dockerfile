@@ -13,7 +13,7 @@ RUN npm run build
 
 
 # Nginx production image
-FROM nginxinc/nginx-unprivileged:1.28-alpine
+FROM nginxinc/nginx-unprivileged:1.30-alpine3.24
 
 # Temporarily use root to update OS packages
 USER root
