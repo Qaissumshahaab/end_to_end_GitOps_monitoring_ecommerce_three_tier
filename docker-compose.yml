@@ -1,0 +1,166 @@
+services:
+
+ 
+ 
+
+  frontend:
+
+    build:
+
+      context: ./frontend
+
+      dockerfile: Dockerfile
+
+    container_name: frontend
+
+    ports:
+
+      - "8080:8080"
+
+    
+    environment:
+      
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+
+    restart: unless-stopped
+
+    read_only: true
+
+    init: true
+
+    security_opt:
+
+      - no-new-privileges:true
+
+    cap_drop:
+
+      - ALL
+
+    tmpfs:
+
+      - /tmp:size=64m,mode=1777
+
+    pids_limit: 100
+
+    networks:
+
+      - frontend-network
+
+      - backend-network
+
+
+
+  backend:
+
+    build:
+
+      context: ./backend
+
+      dockerfile: Dockerfile
+
+    container_name: backend 
+    
+    # docker resolve to service name if container_name is not specified and if you specify container_name ,docker will take both in its DNS system and can resolve by either name but container_name is not recommended to use in production because it can cause conflicts if you scale the service instead use both name so service name and container_name will be same in production and you can use service name to scale the service and use container_name terminal commands to access the container
+
+    environment:
+
+      PORT: 3000
+
+      MONGODB_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
+
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET}
+
+   
+
+    restart: unless-stopped
+
+    read_only: true
+
+    init: true
+
+    security_opt:
+
+      - no-new-privileges:true
+
+    cap_drop:
+
+      - ALL
+
+    tmpfs:
+
+      - /tmp:size=64m,mode=1777
+
+    pids_limit: 100
+
+    
+
+    networks:
+
+      - backend-network
+
+      - database-network
+
+
+
+  mongodb:
+
+    image: mongo:8.0
+
+    container_name: mongodb
+
+    environment:
+
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+
+      MONGO_INITDB_DATABASE: ${MONGO_DATABASE}
+
+    volumes:
+
+      - mongodb-data:/data/db
+
+    restart: unless-stopped
+
+    security_opt:
+
+      - no-new-privileges:true
+
+   
+
+    networks:
+
+      - database-network
+
+
+# ==================================
+# NETWORKS
+# ==================================
+
+networks:
+
+  frontend-network:
+
+    driver: bridge
+
+  backend-network:
+
+    driver: bridge
+
+    internal: true
+
+  database-network:
+
+    driver: bridge
+
+    internal: true
+
+
+# ==================================
+# PERSISTENT STORAGE
+# ==================================
+
+volumes:
+
+  mongodb-data:

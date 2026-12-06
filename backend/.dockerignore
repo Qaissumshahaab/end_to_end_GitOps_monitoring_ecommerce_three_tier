@@ -1,0 +1,14 @@
+node_modules
+seed.js
+.git
+.github
+
+.env
+.env.*
+
+npm-debug.log
+
+coverage
+
+tests
+README.md

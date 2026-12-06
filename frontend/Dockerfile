@@ -1,0 +1,33 @@
+# Build Application
+
+FROM node:22-alpine AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm ci
+
+COPY . .
+
+RUN npm run build
+
+
+# give /dist from build stage to nginx so that it can serve the static files
+
+FROM nginxinc/nginx-unprivileged:1.28-alpine
+
+# Remove default nginx configuration
+RUN rm /etc/nginx/conf.d/default.conf
+
+# Copying my nginx configuration
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copying React production build
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+EXPOSE 8080
+
+USER 101:101
+
+CMD ["nginx", "-g", "daemon off;"]
