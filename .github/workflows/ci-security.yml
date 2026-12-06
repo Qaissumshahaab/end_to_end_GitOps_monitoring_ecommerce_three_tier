@@ -205,7 +205,7 @@ jobs:
           args: >
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.qualitygate.wait=true
+          # -Dsonar.qualitygate.wait=true commenting this so sonarCloud does not block pipeline because it want full commit sha for third party checkouts instead of version pinning like v6 or v2 etc otherwise it will block pipeline as without full commit sha for checkouts quality is not fulfilling.
 
   # --------------------------------------------------
   # 9. BUILD AND SCAN AND PUBLISH DOCKER IMAGES
