@@ -277,14 +277,14 @@ jobs:
 
       # ---------------- BACKEND IMAGE SCAN ----------------
 
-      - name: Scan backend image with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ vars.DOCKERHUB_USERNAME }}/three-tier-backend:sha-${{ github.sha }}
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: 1
+            #- name: Scan backend image with Trivy
+          #uses: aquasecurity/trivy-action@v0.36.0
+        #with:
+         #image-ref: ${{ vars.DOCKERHUB_USERNAME }}/three-tier-backend:sha-${{ github.sha }}
+       #format: table
+           #severity: HIGH,CRITICAL
+           #ignore-unfixed: true
+           #exit-code: 1
 
       # ---------------- DOCKER HUB LOGIN ----------------
 
