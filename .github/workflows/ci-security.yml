@@ -1,0 +1,273 @@
+name: Three-Tier DevSecOps Pipeline
+
+# Trigger pipeline on pushes to test/main and PRs targeting main
+on:
+  push:
+    branches:
+      - test
+      - main
+  pull_request:
+    branches:
+      - main
+
+# Default read-only permissions for security best practices
+permissions:
+  contents: read
+
+# Group runs by workflow and branch/PR ref; cancel outdated runs on PRs only
+concurrency:
+  group: devsecops-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # --------------------------------------------------
+  # 1. SECRET SCANNING
+  # --------------------------------------------------
+  secret-scan:
+    name: Secret Scanning - Gitleaks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # Full git history required for thorough secret scanning
+
+      - name: Scan repository for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # --------------------------------------------------
+  # 2. STATIC APPLICATION SECURITY TESTING (SAST)
+  # --------------------------------------------------
+  semgrep:
+    name: Install and Run Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Semgrep
+        run: |
+          python3 -m pip install --user semgrep
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run Semgrep
+        run: |
+          semgrep scan \
+            --config p/javascript \
+            --config p/nodejs \
+            --config p/react \
+            --error \
+            --metrics=off \
+            .
+            
+
+  # --------------------------------------------------
+  # 3. DEPENDENCY AUDIT
+  # --------------------------------------------------
+  npm-audit:
+    name: NPM Dependency Audit
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false # Ensure both frontend and backend finish auditing even if one fails
+      matrix:
+        directory:
+          - frontend
+          - backend
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+  # --------------------------------------------------
+  # 4. OSV DEPENDENCY SCANNING
+  # --------------------------------------------------
+  osv-scan:
+    name: Dependency Vulnerability Scanning - OSV
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      security-events: write # Required to upload SARIF results to GitHub Security tab
+      actions: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Run OSV Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
+        with:
+          scan-args: |-
+            --recursive
+            ./
+
+  # --------------------------------------------------
+  # 5. DOCKERFILE LINTING
+  # --------------------------------------------------
+  hadolint:
+    name: Dockerfile Linting - Hadolint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Lint frontend Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: frontend/Dockerfile
+
+      - name: Lint backend Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: backend/Dockerfile
+
+  # --------------------------------------------------
+  # 6. INFRASTRUCTURE AND CONFIGURATION SCANNING
+  # --------------------------------------------------
+  checkov:
+    name: Infrastructure Security - Checkov
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install Checkov
+        run: |
+          python -m pip install --upgrade pip
+          pip install checkov
+
+      - name: Scan Dockerfiles and Kubernetes configuration
+        run: |
+          checkov -d . \
+            --framework dockerfile,kubernetes,github_actions \
+            --compact
+
+  # --------------------------------------------------
+  # 7. FILESYSTEM SECURITY SCANNING
+  # --------------------------------------------------
+  trivy-fs:
+    name: Filesystem Security - Trivy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Scan repository
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1 # Fail pipeline if HIGH or CRITICAL issues are found
+
+  # --------------------------------------------------
+  # 8. SONARCLOUD CODE QUALITY AND SECURITY
+  # --------------------------------------------------
+  sonarcloud:
+    name: Code Quality - SonarCloud
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # Full git history required for blame and new-code analysis
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+
+  # --------------------------------------------------
+  # 9. BUILD AND PUBLISH DOCKER IMAGES
+  # --------------------------------------------------
+  docker-build-push:
+    name: Build and Publish Docker Images
+    runs-on: ubuntu-latest
+
+    # Block image build/push unless all security and quality gates pass
+    needs:
+      - secret-scan
+      - semgrep
+      - npm-audit
+      - osv-scan
+      - hadolint
+      - checkov
+      - trivy-fs
+      - sonarcloud
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # Authenticate to Docker Hub only on direct pushes to main
+      - name: Login to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # ---------------- FRONTEND ----------------
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          # Build-only on PRs/test; push to registry only on main
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/three-tier-frontend:sha-${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/three-tier-frontend:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+          sbom: true
+          provenance: true
+
+      # ---------------- BACKEND ----------------
+      - name: Build and publish backend image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          # Build-only on PRs/test; push to registry only on main
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/three-tier-backend:sha-${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/three-tier-backend:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+          sbom: true
+          provenance: true
+
