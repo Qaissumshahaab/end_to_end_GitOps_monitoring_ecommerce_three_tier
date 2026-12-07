@@ -1,0 +1,91 @@
+global:
+  namespace: ecommerce
+
+frontend:
+  replicaCount: 2
+
+  image:
+    repository: muhammadqaissum/three-tier-frontend
+    tag: latest
+    pullPolicy: Always
+
+  containerPort: 8080
+
+  service:
+    port: 80
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+
+backend:
+  replicaCount: 2
+
+  image:
+    repository: muhammadqaissum/three-tier-backend
+    tag: latest
+    pullPolicy: Always
+
+  containerPort: 3000
+
+  service:
+    port: 3000
+
+  existingSecret: backend-secrets
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+
+mongodb:
+  image:
+    repository: mongo
+    tag: "8.0"
+    pullPolicy: IfNotPresent
+
+  replicas: 1
+
+  existingSecret: mongodb-auth
+
+  service:
+    port: 27017
+
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: local-path
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+
+ingress:
+  enabled: true
+
+  className: nginx
+
+  host: localhost
+
+  annotations: {}
+
+  tls:
+    enabled: false
+    secretName: ecommerce-tls

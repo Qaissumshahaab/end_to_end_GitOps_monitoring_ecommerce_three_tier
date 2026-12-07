@@ -1,0 +1,32 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+
+name: production
+
+networking:
+  disableDefaultCNI: true
+  podSubnet: 10.244.0.0/16
+  serviceSubnet: 10.96.0.0/16
+
+nodes:
+
+  # Kubernetes control plane
+  - role: control-plane
+
+    extraPortMappings:
+
+      # HTTP
+      - containerPort: 30080
+        hostPort: 80
+        protocol: TCP
+
+      # HTTPS
+      - containerPort: 30443
+        hostPort: 443
+        protocol: TCP
+
+  # Application workloads
+  - role: worker
+
+  # Additional workload capacity
+  - role: worker
