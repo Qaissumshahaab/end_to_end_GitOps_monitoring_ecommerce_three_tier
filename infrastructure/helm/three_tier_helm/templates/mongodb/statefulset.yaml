@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+
+kind: StatefulSet
+
+metadata:
+  name: mongodb
+  namespace: {{ .Values.global.namespace }}
+
+spec:
+
+  serviceName: mongodb-headless
+
+  replicas: {{ .Values.mongodb.replicas }}
+
+  selector:
+    matchLabels:
+      app: mongodb
+
+  template:
+
+    metadata:
+      labels:
+        app: mongodb
+        tier: database
+
+    spec:
+
+      automountServiceAccountToken: false
+
+      securityContext:
+
+        runAsNonRoot: true
+
+        runAsUser: 999
+
+        runAsGroup: 999
+
+        fsGroup: 999
+
+        fsGroupChangePolicy: OnRootMismatch
+
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+
+        - name: mongodb
+
+          image: "{{ .Values.mongodb.image.repository }}:{{ .Values.mongodb.image.tag }}"
+
+          imagePullPolicy: {{ .Values.mongodb.image.pullPolicy }}
+
+          ports:
+
+            - name: mongodb
+              containerPort: 27017
+              protocol: TCP
+
+          env:
+
+            - name: MONGO_INITDB_ROOT_USERNAME
+
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mongodb.existingSecret }}
+                  key: MONGO_ROOT_USERNAME
+
+            - name: MONGO_INITDB_ROOT_PASSWORD
+
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mongodb.existingSecret }}
+                  key: MONGO_ROOT_PASSWORD
+
+          securityContext:
+
+            allowPrivilegeEscalation: false
+
+            capabilities:
+              drop:
+                - ALL
+
+          volumeMounts:
+
+            - name: mongodb-data
+              mountPath: /data/db
+
+          startupProbe:
+
+            exec:
+              command:
+                - sh
+                - -c
+                - >
+                  mongosh --quiet
+                  --username "$MONGO_INITDB_ROOT_USERNAME"
+                  --password "$MONGO_INITDB_ROOT_PASSWORD"
+                  --authenticationDatabase admin
+                  --eval "db.adminCommand('ping').ok"
+
+            periodSeconds: 10
+
+            failureThreshold: 30
+
+          readinessProbe:
+
+            exec:
+              command:
+                - sh
+                - -c
+                - >
+                  mongosh --quiet
+                  --username "$MONGO_INITDB_ROOT_USERNAME"
+                  --password "$MONGO_INITDB_ROOT_PASSWORD"
+                  --authenticationDatabase admin
+                  --eval "db.adminCommand('ping').ok"
+
+            periodSeconds: 10
+
+          livenessProbe:
+
+            exec:
+              command:
+                - sh
+                - -c
+                - >
+                  mongosh --quiet
+                  --username "$MONGO_INITDB_ROOT_USERNAME"
+                  --password "$MONGO_INITDB_ROOT_PASSWORD"
+                  --authenticationDatabase admin
+                  --eval "db.adminCommand('ping').ok"
+
+            periodSeconds: 20
+
+          resources:
+            {{- toYaml .Values.mongodb.resources | nindent 12 }}
+
+  volumeClaimTemplates:
+
+    - metadata:
+        name: mongodb-data
+
+      spec:
+
+        accessModes:
+          - ReadWriteOnce
+
+        storageClassName: {{ .Values.mongodb.persistence.storageClass }}
+
+        resources:
+
+          requests:
+            storage: {{ .Values.mongodb.persistence.size }}
