@@ -15,7 +15,7 @@ backend/seed.js
 .env.example
 .env.*
 env.local
-
+*.env
 
 # Logs
 logs/
