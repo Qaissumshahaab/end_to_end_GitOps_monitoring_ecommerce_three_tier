@@ -2,7 +2,14 @@ global:
   namespace: ecommerce
 
 frontend:
-  replicaCount: 2
+  replicaCount: 2 # replicaCount only be used when autoscaling is off because hpa is managing min and max replicas according to need # but the problem is argocd maintain desired state so in argocd manifest we will ignore differeneces.
+        
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
 
   image:
     repository: muhammadqaissum/three-tier-frontend
@@ -13,6 +20,8 @@ frontend:
 
   service:
     port: 80
+
+  existingSecret: frontend-secrets
 
   resources:
     requests:
@@ -25,7 +34,15 @@ frontend:
 
 
 backend:
-  replicaCount: 2
+  replicaCount: 2  # replicaCount only be used when autoscaling is off because hpa is managing min and max replicas according to need
+# but the problem is argocd maintain desired state so in argocd manifest we will ignore differeneces.
+
+
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70    
 
   image:
     repository: muhammadqaissum/three-tier-backend

@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+
+kind: NetworkPolicy
+
+metadata:
+  name: mongodb-policy
+
+  namespace: {{ .Values.global.namespace }}
+
+spec:
+
+  podSelector:
+    matchLabels:
+      app: mongodb
+
+  policyTypes:
+    - Ingress
+    - Egress
+
+  ingress:
+
+    # Only backend
+    - from:
+
+        - podSelector:
+            matchLabels:
+              app: backend
+
+      ports:
+
+        - protocol: TCP
+          port: 27017
+
+  egress: []
