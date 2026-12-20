@@ -6,6 +6,9 @@ metadata:
   name: mongodb
   namespace: {{ .Values.global.namespace }}
 
+
+serviceAccountName: mongodb-sa
+
 spec:
 
   serviceName: mongodb-headless
