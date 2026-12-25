@@ -1,0 +1,53 @@
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+
+kind: ImageUpdater
+
+metadata:
+
+  name: ecommerce-image-updater
+
+  namespace: argocd
+
+spec:
+
+  writeBackConfig:
+
+    method: argocd
+
+  applicationRefs:
+
+    - namePattern: ecommerce-app
+
+      images:
+
+        - alias: frontend
+
+          imageName: muhammadqaissum/three-tier-frontend:latest
+
+          commonUpdateSettings:
+
+            updateStrategy: digest
+
+          manifestTargets:
+
+            helm:
+
+              name: frontend.image.repository
+
+              tag: frontend.image.tag
+
+        - alias: backend
+
+          imageName: muhammadqaissum/three-tier-backend:latest
+
+          commonUpdateSettings:
+
+            updateStrategy: digest
+
+          manifestTargets:
+
+            helm:
+
+              name: backend.image.repository
+
+              tag: backend.image.tag

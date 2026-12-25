@@ -10,7 +10,6 @@ metadata:
     app: frontend
     tier: frontend
 
-serviceAccountName: frontend-sa
 
 spec:
 
@@ -30,7 +29,8 @@ spec:
         tier: frontend
 
     spec:
-
+      
+      serviceAccountName: frontend-sa
       automountServiceAccountToken: false
 
       securityContext:

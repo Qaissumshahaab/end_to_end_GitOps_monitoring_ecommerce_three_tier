@@ -10,8 +10,6 @@ metadata:
     app: backend
     tier: backend
 
-serviceAccountName: backend-sa
-
 spec:
 
   {{- if not .Values.backend.autoscaling.enabled }}
@@ -30,7 +28,8 @@ spec:
         tier: backend
 
     spec:
-
+    
+      serviceAccountName: backend-sa
       automountServiceAccountToken: false
 
       securityContext:
@@ -70,14 +69,14 @@ spec:
                   name: {{ .Values.backend.existingSecret }}
                   key: NODE_ENV
 
-            - name : JWT_SECRET
+            - name: JWT_SECRET
 
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.backend.existingSecret }}
                   key: JWT_SECRET
 
-            - name : PORT
+            - name: PORT
              
               valueFrom:
                 secretKeyRef:

@@ -7,7 +7,6 @@ metadata:
   namespace: {{ .Values.global.namespace }}
 
 
-serviceAccountName: mongodb-sa
 
 spec:
 
@@ -27,7 +26,8 @@ spec:
         tier: database
 
     spec:
-
+      
+      serviceAccountName: mongodb-sa
       automountServiceAccountToken: false
 
       securityContext:

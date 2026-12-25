@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Application
+
+metadata:
+
+  name: ecommerce-app
+
+  namespace: argocd
+
+  labels:
+    app.kubernetes.io/part-of: ecommerce
+
+spec:
+
+  project: default
+
+  source:
+
+    repoURL: https://github.com/Qaissumshahaab/end_to_end_GitOps_monitoring_ecommerce_three_tier.git
+
+    targetRevision: main
+
+    path: infrastructure/helm/three_tier_helm
+
+    helm:
+
+      releaseName: ecommerce
+
+  destination:
+
+    server: https://kubernetes.default.svc
+
+    namespace: ecommerce
+
+  syncPolicy:
+
+    automated:
+
+      prune: true
+
+      selfHeal: true
+
+    syncOptions:
+
+      - CreateNamespace=true
+
+      - RespectIgnoreDifferences=true
+
+  ignoreDifferences:
+
+    - group: apps
+
+      kind: Deployment
+
+      jsonPointers:
+        - /spec/replicas
