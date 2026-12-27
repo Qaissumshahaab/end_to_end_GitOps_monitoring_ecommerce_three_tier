@@ -1,0 +1,9 @@
+dependencies:
+- name: kube-prometheus-stack
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 96.2.1
+- name: prometheus-mongodb-exporter
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 4.1.0
+digest: sha256:736e7578231293c4f9664c31cfdf3095a9d746b1274b1a785c12b51ea35f2612
+generated: "2026-12-27T20:14:46.422183861+05:00"

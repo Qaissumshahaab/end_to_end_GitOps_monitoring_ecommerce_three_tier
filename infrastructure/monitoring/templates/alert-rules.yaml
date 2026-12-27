@@ -1,0 +1,238 @@
+apiVersion: monitoring.coreos.com/v1
+
+kind: PrometheusRule
+
+metadata:
+
+  name: ecommerce-alert-rules
+
+  namespace: monitoring
+
+spec:
+
+  groups:
+
+    - name: ecommerce-application
+
+      rules:
+
+        # ----------------------------
+        # HIGH CPU
+        # ----------------------------
+
+        - alert: ApplicationHighCPU
+
+          expr: |
+            sum by (namespace, pod, container) (
+              rate(container_cpu_usage_seconds_total{
+                namespace="ecommerce",
+                container=~"frontend|backend"
+              }[5m])
+            )
+            /
+            sum by (namespace, pod, container) (
+              kube_pod_container_resource_requests{
+                namespace="ecommerce",
+                resource="cpu"
+              }
+            ) > 0.85
+
+          for: 5m
+
+          labels:
+
+            severity: critical
+
+          annotations:
+
+            summary: Application CPU usage is high
+
+            description: '{{ "{{ $labels.container }}" }} CPU utilization is above 85% of its request.'
+
+
+        # ----------------------------
+        # HIGH MEMORY
+        # ----------------------------
+
+        - alert: ApplicationHighMemory
+
+          expr: |
+            container_memory_working_set_bytes{
+              namespace="ecommerce",
+              container=~"frontend|backend"
+            }
+            /
+            kube_pod_container_resource_requests{
+              namespace="ecommerce",
+              resource="memory"
+            } > 0.90
+
+          for: 5m
+
+          labels:
+
+            severity: critical
+
+          annotations:
+
+            summary: Application memory usage is high
+
+            description: '{{ "{{ $labels.container }}" }} memory usage is above 90% of its request.'
+
+
+        # ----------------------------
+        # POD RESTARTS
+        # ----------------------------
+
+        - alert: ApplicationPodRestarting
+
+          expr: |
+            increase(
+              kube_pod_container_status_restarts_total{
+                namespace="ecommerce"
+              }[10m]
+            ) > 3
+
+          for: 2m
+
+          labels:
+
+            severity: warning
+
+          annotations:
+
+            summary: Application container restarting repeatedly
+
+            description: '{{ "{{ $labels.pod }}" }} has restarted more than three times in ten minutes.'
+
+
+        # ----------------------------
+        # MONGODB EXPORTER DOWN
+        # ----------------------------
+
+        - alert: MongoDBExporterDown
+
+          expr: |
+            up{
+              pod=~".*mongodb-exporter.*"
+            } == 0
+
+          for: 2m
+
+          labels:
+
+            severity: critical
+
+          annotations:
+
+            summary: MongoDB exporter is unavailable
+
+            description: Prometheus cannot scrape MongoDB metrics.
+
+
+        # ----------------------------
+        # BACKUP JOB FAILED
+        # ----------------------------
+
+        - alert: MongoDBBackupFailed
+
+          expr: |
+            kube_job_status_failed{
+              namespace="ecommerce"
+            } > 0
+
+          for: 1m
+
+          labels:
+
+            severity: critical
+
+          annotations:
+
+            summary: MongoDB backup job failed
+
+            description: A MongoDB backup job has failed.
+
+
+        # ----------------------------
+        # BACKUP NOT RUNNING
+        # ----------------------------
+
+        - alert: MongoDBBackupOverdue
+
+          expr: |
+            time() -
+            kube_cronjob_status_last_successful_time{
+              namespace="ecommerce",
+              cronjob="mongodb-backup"
+            } > 1800
+
+          for: 5m
+
+          labels:
+
+            severity: critical
+
+          annotations:
+
+            summary: MongoDB backup is overdue
+
+            description: No successful MongoDB backup has completed in more than 30 minutes.
+
+
+        # ----------------------------
+        # NODE CPU
+        # ----------------------------
+
+        - alert: NodeHighCPU
+
+          expr: |
+            100 -
+            (
+              avg by (instance) (
+                rate(node_cpu_seconds_total{
+                  mode="idle"
+                }[5m])
+              ) * 100
+            ) > 85
+
+          for: 10m
+
+          labels:
+
+            severity: warning
+
+          annotations:
+
+            summary: Node CPU usage is high
+
+            description: Node CPU utilization is above 85%.
+
+
+        # ----------------------------
+        # NODE MEMORY
+        # ----------------------------
+
+        - alert: NodeHighMemory
+
+          expr: |
+            (
+              1 -
+              (
+                node_memory_MemAvailable_bytes
+                /
+                node_memory_MemTotal_bytes
+              )
+            ) * 100 > 90
+
+          for: 5m
+
+          labels:
+
+            severity: critical
+
+          annotations:
+
+            summary: Node memory usage is critical
+
+            description: Node memory utilization is above 90%.

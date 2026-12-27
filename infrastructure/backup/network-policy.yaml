@@ -1,0 +1,74 @@
+apiVersion: networking.k8s.io/v1
+
+kind: NetworkPolicy
+
+metadata:
+
+  name: mongodb-backup-egress
+
+  namespace: ecommerce
+
+spec:
+
+  podSelector:
+
+    matchLabels:
+
+      app: mongodb-backup
+
+  policyTypes:
+
+    - Ingress
+    - Egress
+
+  ingress: []
+
+  egress:
+
+    # MongoDB
+    - to:
+
+        - podSelector:
+
+            matchLabels:
+              app: mongodb
+
+      ports:
+
+        - protocol: TCP
+          port: 27017
+
+    # DNS
+    - to:
+
+        - namespaceSelector:
+
+            matchLabels:
+
+              kubernetes.io/metadata.name: kube-system
+
+          podSelector:
+
+            matchLabels:
+
+              k8s-app: kube-dns
+
+      ports:
+
+        - protocol: UDP
+          port: 53
+
+        - protocol: TCP
+          port: 53
+
+    # HTTPS to AWS S3
+    - to:
+
+        - ipBlock:
+
+            cidr: 0.0.0.0/0
+
+      ports:
+
+        - protocol: TCP
+          port: 443

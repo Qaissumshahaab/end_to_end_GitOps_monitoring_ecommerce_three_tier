@@ -4,6 +4,7 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const client = require("prom-client");
 
 // Load environment variables
 dotenv.config();
@@ -15,6 +16,58 @@ const cartRoutes = require("./routes/cart");
 const orderRoutes = require("./routes/orders");
 
 const app = express();
+//========================================
+// prometheus metrics counter for http
+//=========================================
+
+const register = new client.Registry();
+
+client.collectDefaultMetrics({
+    register
+});
+
+const httpRequests = new client.Counter({
+
+    name: "http_requests_total",
+
+    help: "Total HTTP requests",
+
+    labelNames: ["method", "status"]
+});
+
+register.registerMetric(httpRequests);
+
+
+app.use((req, res, next) => {
+
+    if (req.path === "/metrics") {
+        return next();
+    }
+
+    res.on("finish", () => {
+
+        httpRequests.inc({
+
+            method: req.method,
+
+            status: String(res.statusCode)
+
+        });
+
+    });
+
+    next();
+});
+
+
+app.get("/metrics", async (req, res) => {
+
+    res.set("Content-Type", register.contentType);
+
+    res.end(await register.metrics());
+
+});
+
 
 // ==========================================
 // SECURITY MIDDLEWARE
@@ -62,6 +115,8 @@ app.use(
 );
 
 app.use(express.urlencoded({ extended: true }));
+
+
 
 // ==========================================
 // RATE LIMITING

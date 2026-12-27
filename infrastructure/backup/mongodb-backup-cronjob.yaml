@@ -1,0 +1,243 @@
+apiVersion: batch/v1
+
+kind: CronJob
+
+metadata:
+
+  name: mongodb-backup
+
+  namespace: ecommerce
+
+spec:
+
+  # Every 20 minutes
+  schedule: "*/20 * * * *"
+
+  concurrencyPolicy: Forbid
+
+  startingDeadlineSeconds: 300
+
+  successfulJobsHistoryLimit: 3
+
+  failedJobsHistoryLimit: 5
+
+  jobTemplate:
+
+    spec:
+
+      backoffLimit: 2
+
+      activeDeadlineSeconds: 900
+
+      ttlSecondsAfterFinished: 86400
+
+      template:
+
+        metadata:
+
+          labels:
+
+            app: mongodb-backup
+
+        spec:
+
+          serviceAccountName: mongodb-backup
+
+          automountServiceAccountToken: false
+
+          restartPolicy: Never
+
+          securityContext:
+
+            fsGroup: 999
+
+            seccompProfile:
+
+              type: RuntimeDefault
+
+          volumes:
+
+            - name: backup-storage
+
+              emptyDir:
+
+                sizeLimit: 5Gi
+
+            - name: temporary-storage
+
+              emptyDir:
+
+                sizeLimit: 512Mi
+
+          initContainers:
+
+            - name: mongodump
+
+              image: mongo:8.0
+
+              imagePullPolicy: IfNotPresent
+
+              command:
+
+                - /bin/sh
+
+                - -ec
+
+              args:
+
+                - |
+
+                  echo "Starting MongoDB backup..."
+
+                  TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
+
+                  BACKUP_FILE="/backup/mongodb-${TIMESTAMP}.archive.gz"
+
+                  mongodump \
+                    --uri="${MONGODB_BACKUP_URI}" \
+                    --archive="${BACKUP_FILE}" \
+                    --gzip
+
+                  test -s "${BACKUP_FILE}"
+
+                  echo "${BACKUP_FILE}" > /backup/filename
+
+                  echo "MongoDB backup completed."
+
+              env:
+
+                - name: MONGODB_BACKUP_URI
+
+                  valueFrom:
+
+                    secretKeyRef:
+
+                      name: mongodb-backup-uri
+
+                      key: MONGODB_BACKUP_URI
+
+              securityContext:
+
+                runAsNonRoot: true
+
+                runAsUser: 999
+
+                runAsGroup: 999
+
+                allowPrivilegeEscalation: false
+
+                readOnlyRootFilesystem: true
+
+                capabilities:
+
+                  drop:
+                    - ALL
+
+              volumeMounts:
+
+                - name: backup-storage
+
+                  mountPath: /backup
+
+                - name: temporary-storage
+
+                  mountPath: /tmp
+
+              resources:
+
+                requests:
+
+                  cpu: 200m
+
+                  memory: 256Mi
+
+                limits:
+
+                  cpu: 1000m
+
+                  memory: 1Gi
+
+          containers:
+
+            - name: upload-to-s3
+
+              image: public.ecr.aws/aws-cli/aws-cli:2.43.7
+
+              imagePullPolicy: IfNotPresent
+
+              command:
+
+                - /bin/sh
+
+                - -ec
+
+              args:
+
+                - |
+
+                  BACKUP_FILE=$(cat /backup/filename)
+
+                  BACKUP_NAME=$(basename "${BACKUP_FILE}")
+
+                  echo "Uploading backup to S3..."
+
+                  aws s3 cp \
+                    "${BACKUP_FILE}" \
+                    "s3://${S3_BUCKET}/mongodb/${BACKUP_NAME}" \
+                    --only-show-errors \
+                    --sse AES256
+
+                  echo "Backup successfully uploaded to S3."
+
+              envFrom:
+
+                - secretRef:
+
+                    name: aws-s3-backup
+
+              env:
+
+                - name: HOME
+
+                  value: /tmp
+
+              securityContext:
+
+                runAsNonRoot: true
+
+                runAsUser: 10001
+
+                runAsGroup: 999
+
+                allowPrivilegeEscalation: false
+
+                readOnlyRootFilesystem: true
+
+                capabilities:
+
+                  drop:
+                    - ALL
+
+              volumeMounts:
+
+                - name: backup-storage
+
+                  mountPath: /backup
+
+                - name: temporary-storage
+
+                  mountPath: /tmp
+
+              resources:
+
+                requests:
+
+                  cpu: 100m
+
+                  memory: 128Mi
+
+                limits:
+
+                  cpu: 500m
+
+                  memory: 512Mi

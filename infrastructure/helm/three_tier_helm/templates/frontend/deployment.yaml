@@ -102,6 +102,47 @@ spec:
               port: http
             periodSeconds: 20
 
+        - name: nginx-exporter
+
+          image: nginx/nginx-prometheus-exporter:1.4.2
+
+          args:
+
+            - --nginx.scrape-uri=http://127.0.0.1:8080/stub_status
+
+          ports:
+
+            - name: metrics
+
+              containerPort: 9113
+
+              protocol: TCP
+
+          securityContext:
+
+            runAsNonRoot: true
+
+            runAsUser: 65534
+
+            allowPrivilegeEscalation: false
+
+            readOnlyRootFilesystem: true
+
+            capabilities:
+
+              drop:
+                - ALL
+
+          resources:
+
+            requests:
+              cpu: 50m
+              memory: 64Mi
+
+            limits:
+              cpu: 200m
+              memory: 128Mi      
+
       volumes:
 
         - name: nginx-cache

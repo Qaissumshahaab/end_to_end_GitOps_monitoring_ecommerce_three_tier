@@ -30,6 +30,19 @@ spec:
         - protocol: TCP
           port: 3000
 
+    - from:
+
+        - namespaceSelector:
+
+            matchLabels:
+
+              kubernetes.io/metadata.name: monitoring
+
+      ports:
+
+        - protocol: TCP
+          port: 3000        
+
   egress:
 
     # MongoDB communication

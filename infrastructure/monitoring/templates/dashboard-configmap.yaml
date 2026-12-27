@@ -1,0 +1,18 @@
+apiVersion: v1
+
+kind: ConfigMap
+
+metadata:
+
+  name: ecommerce-dashboard
+
+  namespace: monitoring
+
+  labels:
+
+    grafana_dashboard: "1"
+
+data:
+
+  ecommerce-overview.json: |
+{{ .Files.Get "dashboards/ecommerce-overview.json" | indent 4 }}

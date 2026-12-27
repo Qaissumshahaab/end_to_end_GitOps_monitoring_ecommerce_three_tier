@@ -1,0 +1,189 @@
+{
+  "title": "Three Tier Ecommerce Monitoring",
+  "uid": "ecommerce-monitoring",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Frontend CPU Usage",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"ecommerce\",container=\"frontend\"}[5m]))",
+          "legendFormat": "Frontend CPU"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Frontend Memory",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"ecommerce\",container=\"frontend\"})",
+          "legendFormat": "Frontend Memory"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Backend CPU Usage",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"ecommerce\",container=\"backend\"}[5m]))",
+          "legendFormat": "Backend CPU"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Backend HTTP Requests",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total[5m]))",
+          "legendFormat": "Requests/sec"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "MongoDB Connections",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "mongodb_ss_connections{state=\"current\"}",
+          "legendFormat": "Current Connections"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "MongoDB Operations",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "rate(mongodb_ss_opcounters{type=\"insert\"}[5m])",
+          "legendFormat": "Insert"
+        },
+        {
+          "expr": "rate(mongodb_ss_opcounters{type=\"query\"}[5m])",
+          "legendFormat": "Query"
+        },
+        {
+          "expr": "rate(mongodb_ss_opcounters{type=\"update\"}[5m])",
+          "legendFormat": "Update"
+        },
+        {
+          "expr": "rate(mongodb_ss_opcounters{type=\"delete\"}[5m])",
+          "legendFormat": "Delete"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Application Pod Restarts",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"ecommerce\"})",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "MongoDB Exporter Availability",
+      "type": "stat",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "min(up{pod=~\".*mongodb-exporter.*\"})",
+          "legendFormat": "Exporter Status"
+        }
+      ]
+    }
+  ]
+}

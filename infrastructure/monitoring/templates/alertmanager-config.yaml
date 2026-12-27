@@ -1,0 +1,55 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+
+kind: AlertmanagerConfig
+
+metadata:
+
+  name: slack-alerts
+
+  namespace: monitoring
+
+  labels:
+
+    alertmanagerConfig: slack
+
+spec:
+
+  route:
+
+    receiver: slack
+
+    groupBy:
+      - alertname
+      - namespace
+
+    groupWait: 30s
+
+    groupInterval: 5m
+
+    repeatInterval: 4h
+
+  receivers:
+
+    - name: slack
+
+      slackConfigs:
+
+        - apiURL:
+
+            name: slack-webhook
+
+            key: url
+
+          channel: "#alerts"
+
+          sendResolved: true
+
+          title: '{{ "{{ .CommonLabels.alertname }}" }}'
+
+          text: |
+            {{ range .Alerts }}
+            Alert: {{ .Annotations.summary }}
+            Description: {{ .Annotations.description }}
+            Severity: {{ .Labels.severity }}
+            Namespace: {{ .Labels.namespace }}
+            {{ end }}
