@@ -1,0 +1,20 @@
+{
+  "Rules": [
+    {
+      "ID": "mongodb-backup-retention",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "mongodb/"
+      },
+      "Expiration": {
+        "Days": 30
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 30
+      },
+      "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 7
+      }
+    }
+  ]
+}
