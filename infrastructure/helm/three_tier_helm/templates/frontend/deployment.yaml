@@ -29,7 +29,18 @@ spec:
         tier: frontend
 
     spec:
-      
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: In
+                    values:
+                      - apps
+
+
+
       serviceAccountName: frontend-sa
       automountServiceAccountToken: false
 

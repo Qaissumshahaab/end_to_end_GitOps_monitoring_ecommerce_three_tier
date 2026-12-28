@@ -26,6 +26,15 @@ spec:
         tier: database
 
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: In
+                    values:
+                      - apps
       
       serviceAccountName: mongodb-sa
       automountServiceAccountToken: false

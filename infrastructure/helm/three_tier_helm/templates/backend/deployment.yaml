@@ -28,7 +28,17 @@ spec:
         tier: backend
 
     spec:
-    
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: In
+                    values:
+                      - apps
+      
+
       serviceAccountName: backend-sa
       automountServiceAccountToken: false
 
