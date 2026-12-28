@@ -16,7 +16,7 @@ The panels are useful examples of the monitoring view:
 ![Grafana disk write throughput panel](images/BPS.png)
 
 
-### Backend latency, errors, and HTTP requests
+### Backend latency,HTTP requests and node level errors and disk usage
 
 ![Grafana backend latency,HTTP request and
  node level errors,disk usage panels](images/latency-errors-req.png)
