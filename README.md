@@ -18,7 +18,8 @@ The panels are useful examples of the monitoring view:
 
 ### Backend latency, errors, and HTTP requests
 
-![Grafana backend latency,HTTP request and node level errors,disk usage panels](images/latency-errors-req.png)
+![Grafana backend latency,HTTP request and
+ node level errors,disk usage panels](images/latency-errors-req.png)
 
 
 This repository contains a e-commerce application and the Kubernetes
