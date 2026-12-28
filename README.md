@@ -4,37 +4,22 @@
 
 The following images are the supplied Grafana dashboard captures. They show
 CPU/RAM, disk-write throughput, and backend-labeled latency/request panels.
-The panels are useful examples of the monitoring view, but some metrics in
-these screenshots are not currently emitted by this repository's application;
-see the monitoring notes below.
+The panels are useful examples of the monitoring view:
 
 ### CPU and RAM
 
 ![Grafana CPU and RAM panels](images/cpu-ram.png)
 
-The legend identifies `node-exporter:9100`, so these are node-level exporter
-series. The screenshot's dashboard group is labeled `frontend`, but the
-displayed series are not, by themselves, proof of frontend-container CPU or
-memory.
 
 ### Disk write throughput
 
 ![Grafana disk write throughput panel](images/BPS.png)
 
-This panel plots `node_disk_written_bytes_total` (shown as a rate in bytes
-per second). Although the screenshot places it under a `mongodb` heading,
-that metric is node disk I/O, not MongoDB-specific database I/O.
 
 ### Backend latency, errors, and HTTP requests
 
 ![Grafana backend latency, errors, and HTTP request panels](images/latency-errors-req.png)
 
-The latency panel uses `demo_http_request_duration_seconds_bucket` and the
-request/error panels show endpoint/status labels. The current backend exports
-`http_requests_total` and does not define that `demo_http_request_duration`
-histogram, so these panels may come from a demo or separately configured
-dashboard and will not produce application latency values from this backend
-without additional instrumentation.
 
 This repository contains a e-commerce application and the Kubernetes
 infrastructure used to run it. The application is a three-tier system:
@@ -51,14 +36,6 @@ The infrastructure folder adds Kind cluster configuration, Calico networking,
 NGINX Ingress, Rancher Local Path storage, Helm charts, Argo CD GitOps,
 Prometheus/Grafana monitoring, and scheduled MongoDB-to-S3 backups.
 
-> **Important security notice:** the root `env` file contains hard-coded
-> credentials and a webhook value. Do not copy those values into this README,
-> a Git commit, a ticket, or chat. Treat them as exposed: rotate the affected
-> MongoDB, AWS, Grafana/JWT, and Slack credentials, remove the values from the
-> repository and its Git history, and recreate them in a secure secret store.
-> The existing `.gitignore` does not exclude the root `env` file. Use the
-> placeholder values below only as instructions; replace them locally with
-> strong, unique values.
 
 ## Repository map
 
@@ -74,7 +51,6 @@ Prometheus/Grafana monitoring, and scheduled MongoDB-to-S3 backups.
 | `infrastructure/helm/three_tier_helm/` | Frontend, backend, MongoDB, ingress, policy, and storage Helm templates |
 | `infrastructure/monitoring/` | kube-prometheus-stack and MongoDB exporter chart, dashboards, monitors, and alert rules |
 | `infrastructure/backup/` | MongoDB backup CronJob, service account, network policy, and S3 policy/lifecycle documents |
-| `env` | Local command notes and secret-creation instructions; currently contains sensitive values and must be secured/rotated |
 
 ## How traffic and data flow
 
@@ -86,10 +62,7 @@ files, and its API helper uses the same-origin `/api` path when no build-time
 API URL is supplied.
 
 The backend connects to the in-cluster MongoDB Service on TCP 27017. MongoDB
-is a single-replica StatefulSet with a `ReadWriteOnce` PVC. This is a useful
-development/lab setup, not a replicated or highly available MongoDB topology.
-The repository does not configure MongoDB replica-set members or automatic
-database failover.
+is a single-replica StatefulSet with a `ReadWriteOnce` PVC.
 
 ## Prerequisites
 
@@ -103,10 +76,6 @@ Install and verify these tools before creating the cluster:
 - AWS CLI only if you will provision/configure S3 from your workstation
 - `curl` or a browser for smoke testing
 
-The commands below assume the repository root is the current directory and
-that Bash, `kubectl`, `kind`, and Helm are available in `PATH`. The installed
-cluster is named `production`; this is the local Kind cluster name, not a
-recommendation to run this lab as a production service.
 
 ## Kind layout and node placement
 
@@ -279,7 +248,7 @@ dependent Secrets consistently; changing the Secret alone is insufficient.
 
 #### Monitoring credentials and notifications
 
-The `env` file also contains command notes for these additional Secrets:
+Command notes for these additional Secrets:
 
 | Secret | Namespace | Required data | Purpose/status |
 | --- | --- | --- | --- |
@@ -689,9 +658,6 @@ Common symptoms:
 - MongoDB is a single replica; the PVC is not a substitute for backups.
 - Kubernetes Secret objects are base64-encoded, not encrypted by virtue of
   being Secrets. Enable encryption at rest and restrict RBAC in real clusters.
-- The current repo contains plaintext credential material in `env`; rotate
-  credentials and purge the file from repository history before sharing or
-  publishing.
 - Image tags include `latest`; digest pinning by Image Updater improves
   deployment repeatability, but ensure the updater is installed and that the
   active Application reflects the expected digest.
