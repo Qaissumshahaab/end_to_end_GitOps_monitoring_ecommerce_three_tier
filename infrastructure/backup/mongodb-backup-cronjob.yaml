@@ -40,6 +40,21 @@ spec:
             app: mongodb-backup
 
         spec:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: workload
+                        operator: In
+                        values:
+                          - infra
+
+          tolerations:
+            - key: workload
+              operator: Equal
+              value: infra
+              effect: NoSchedule
 
           serviceAccountName: mongodb-backup
 

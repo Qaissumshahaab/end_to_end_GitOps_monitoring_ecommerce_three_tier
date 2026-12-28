@@ -1,217 +1,104 @@
-# ====================================
-# KUBE PROMETHEUS STACK
-# ====================================
-
 kube-prometheus-stack:
 
-  fullnameOverride: monitoring
-
-  # ----------------------------------
-  # PROMETHEUS
-  # ----------------------------------
+  prometheusOperator:
+    nodeSelector:
+      workload: infra
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: infra
+        effect: NoSchedule
 
   prometheus:
-
-    enabled: true
-
     prometheusSpec:
-
       replicas: 1
 
-      retention: 7d
+      nodeSelector:
+        workload: infra
 
-      scrapeInterval: 30s
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: infra
+          effect: NoSchedule
 
-      evaluationInterval: 30s
-
-      serviceMonitorSelectorNilUsesHelmValues: false
-
-      serviceMonitorSelector: {}
-
-      serviceMonitorNamespaceSelector: {}
-
-      ruleSelectorNilUsesHelmValues: false
-
-      ruleSelector: {}
-
-      ruleNamespaceSelector: {}
+      retention: 2d
+      retentionSize: 1GB
 
       storageSpec:
-
         volumeClaimTemplate:
-
           spec:
-
-            storageClassName: local-path
-
             accessModes:
               - ReadWriteOnce
-
             resources:
-
-              requests:
-                storage: 8Gi
-
-      resources:
-
-        requests:
-          cpu: 300m
-          memory: 512Mi
-
-        limits:
-          cpu: 1000m
-          memory: 2Gi
-
-
-  # ----------------------------------
-  # GRAFANA
-  # ----------------------------------
-
-  grafana:
-
-    enabled: true
-
-    admin:
-
-      existingSecret: grafana-admin
-
-      userKey: admin-user
-
-      passwordKey: admin-password
-
-    persistence:
-
-      enabled: true
-
-      storageClassName: local-path
-
-      accessModes:
-        - ReadWriteOnce
-
-      size: 2Gi
-
-    sidecar:
-
-      dashboards:
-
-        enabled: true
-
-        label: grafana_dashboard
-
-        labelValue: "1"
-
-        searchNamespace: ALL
-
-    resources:
-
-      requests:
-        cpu: 100m
-        memory: 256Mi
-
-      limits:
-        cpu: 500m
-        memory: 768Mi
-
-
-  # ----------------------------------
-  # NODE EXPORTER
-  # ----------------------------------
-
-  nodeExporter:
-
-    enabled: true
-
-
-  # ----------------------------------
-  # KUBE STATE METRICS
-  # ----------------------------------
-
-  kubeStateMetrics:
-
-    enabled: true
-
-
-  # ----------------------------------
-  # ALERTMANAGER
-  # ----------------------------------
-
-  alertmanager:
-
-    enabled: true
-
-    alertmanagerSpec:
-
-      replicas: 1
-
-      alertmanagerConfigSelector:
-
-        matchLabels:
-          alertmanagerConfig: slack
-
-      alertmanagerConfigNamespaceSelector:
-
-        matchLabels:
-          kubernetes.io/metadata.name: monitoring
-
-      storage:
-
-        volumeClaimTemplate:
-
-          spec:
-
-            storageClassName: local-path
-
-            accessModes:
-              - ReadWriteOnce
-
-            resources:
-
               requests:
                 storage: 2Gi
 
+  grafana:
+    replicas: 1
 
-# ====================================
-# MONGODB EXPORTER
-# ====================================
+    nodeSelector:
+      workload: infra
+
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: infra
+        effect: NoSchedule
+
+    persistence:
+      enabled: true
+      size: 1Gi
+
+  alertmanager:
+    alertmanagerSpec:
+      replicas: 1
+
+      nodeSelector:
+        workload: infra
+
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: infra
+          effect: NoSchedule
+
+      storage:
+        volumeClaimTemplate:
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 1Gi
+
+  kube-state-metrics:
+    nodeSelector:
+      workload: infra
+
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: infra
+        effect: NoSchedule
+
+  prometheus-node-exporter:
+    nodeSelector:
+      workload: infra
+
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: infra
+        effect: NoSchedule
 
 prometheus-mongodb-exporter:
+  nodeSelector:
+    workload: infra
 
-  mongodb:
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: infra
+      effect: NoSchedule
 
-    existingSecret:
-
-      name: mongodb-exporter-uri
-
-      key: mongodb-uri
-
-  replicas: 1
-
-  port: "9216"
-
-  podLabels:
-
-    app: mongodb-exporter
-
-  service:
-
-    type: ClusterIP
-
-    port: 9216
-
-  serviceMonitor:
-
-    enabled: true
-
-    interval: 30s
-
-    scrapeTimeout: 10s
-
-  resources:
-
-    requests:
-      cpu: 100m
-      memory: 128Mi
-
-    limits:
-      cpu: 300m
-      memory: 256Mi
