@@ -36,7 +36,6 @@ The infrastructure folder adds Kind cluster configuration, Calico networking,
 NGINX Ingress, Rancher Local Path storage, Helm charts, Argo CD GitOps,
 Prometheus/Grafana monitoring, and scheduled MongoDB-to-S3 backups.
 
-
 ## Repository map
 
 | Path | Purpose |
